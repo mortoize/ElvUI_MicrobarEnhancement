@@ -1,169 +1,69 @@
-﻿local E, L, V, P, G =  unpack(ElvUI); --Import: Engine, Locales, PrivateDB, ProfileDB, GlobalDB
-local AB = E:GetModule("ActionBars");
-local EP = LibStub("LibElvUIPlugin-1.0");
-local S = E:GetModule("Skins");
-local addon = ...
-
---Cache global variables
---Lua functions
-local _G = _G
---WoW API / Variables
-local COLOR = COLOR
-
-P.actionbar.microbar.symbolic = false
-P.actionbar.microbar.backdrop = false
-P.actionbar.microbar.backdropSpacing = 2
-P.actionbar.microbar.transparentBackdrop = false
-P.actionbar.microbar.classColor = false
-P.actionbar.microbar.colorS = {r = 1, g = 1, b = 1}
-
-function AB:GetOptions()
-	E.Options.args.actionbar.args.microbar.args.microbarEnhanced = {
-		order = 10,
-		type = "group",
-		name = "Microbar Enhancement",
-		guiInline = true,
-		get = function(info) return E.db.actionbar.microbar[ info[#info] ] end,
-		set = function(info, value) E.db.actionbar.microbar[ info[#info] ] = value AB:UpdateMicroPositionDimensions() end,
-		args = {
-			backdrop = {
-				order = 1,
-				type = "toggle",
-				name = L["Backdrop"],
-				disabled = function() return not AB.db.microbar.enabled end,
-			},
-			backdropSpacing = {
-				order = 2,
-				type = "range",
-				name = L["Backdrop Spacing"],
-				min = 0, max = 10, step = 1,
-				disabled = function() return not AB.db.microbar.enabled or not AB.db.microbar.backdrop end,
-			},
-			transparentBackdrop = {
-				order = 3,
-				type = "toggle",
-				name = L["Transparent Backdrop"],
-				disabled = function() return not AB.db.microbar.enabled or not AB.db.microbar.backdrop end,
-			},
-			symbolic = {
-				order = 4,
-				type = "toggle",
-				name = L["As Letters"],
-				desc = L["Replace icons with just letters"],
-				disabled = function() return not AB.db.microbar.enabled end,
-			},
-			classColor = {
-				order = 5,
-				type = "toggle",
-				name = L["Use Class Color"],
-				get = function(info) return AB.db.microbar.classColor end,
-				set = function(info, value) AB.db.microbar.classColor = value AB:SetSymbloColor() end,
-				disabled = function() return not AB.db.microbar.enabled or not AB.db.microbar.symbolic end
-			},
-			color = {
-				order = 6,
-				type = "color",
-				name = COLOR,
-				get = function(info)
-					local t = AB.db.microbar.colorS
-					local d = P.actionbar.microbar.colorS
-					return t.r, t.g, t.b, t.a, d.r, d.g, d.b
-				end,
-				set = function(info, r, g, b)
-					local t = AB.db.microbar.colorS
-					t.r, t.g, t.b = r, g, b
-					AB:SetSymbloColor()
-				end,
-				disabled = function() return not AB.db.microbar.enabled or AB.db.microbar.classColor or not AB.db.microbar.symbolic end
-			}
-		}
-	}
+local E,L,V,P,G=unpack(ElvUI)
+local AB=E:GetModule('ActionBars')
+local addon=...
+local EP=LibStub('LibElvUIPlugin-1.0')
+P.microbarEnhancement={symbolic=false,backdrop=false,backdropSpacing=2,transparentBackdrop=false,classColor=false,colorS={r=1,g=1,b=1}}
+local symbols={CharacterMicroButton=L.CHARACTER_SYMBOL,SpellbookMicroButton=L.SPELLBOOK_SYMBOL,TalentMicroButton=L.TALENTS_SYMBOL,
+ AchievementMicroButton=L.ACHIEVEMENT_SYMBOL,QuestLogMicroButton=L.QUEST_SYMBOL,SocialsMicroButton=L.SOCIAL_SYMBOL,
+ PVPMicroButton=L.PVP_SYMBOL,LFDMicroButton=L.LFD_SYMBOL,MainMenuMicroButton=L.MENU_SYMBOL,HelpMicroButton=L.HELP_SYMBOL}
+local function settings()
+ local db=E.db.microbarEnhancement
+ if not db.migrated then
+  local old=E.db.mortoizeCompat and E.db.mortoizeCompat.microbar
+  if old then
+   for _,key in ipairs({'symbolic','backdrop','backdropSpacing','transparentBackdrop','classColor'})do if old[key]~=nil then db[key]=old[key]end end
+   if type(old.colorS)=='table'then db.colorS=E:CopyTable({},old.colorS)end
+  end
+  db.migrated=true
+ end
+ return db
 end
-
-local MICRO_BUTTONS = {
-	["CharacterMicroButton"] = L["CHARACTER_SYMBOL"],
-	["SpellbookMicroButton"] = L["SPELLBOOK_SYMBOL"],
-	["TalentMicroButton"] = L["TALENTS_SYMBOL"],
-	["AchievementMicroButton"] = L["ACHIEVEMENT_SYMBOL"],
-	["QuestLogMicroButton"] = L["QUEST_SYMBOL"],
-	["SocialsMicroButton"] = L["SOCIAL_SYMBOL"],
-	["PVPMicroButton"] = L["PVP_SYMBOL"],
-	["LFDMicroButton"] = L["LFD_SYMBOL"],
-	["MainMenuMicroButton"] = L["MENU_SYMBOL"],
-	["HelpMicroButton"] = L["HELP_SYMBOL"]
-}
-
-function AB:SetSymbloColor()
-	local color = AB.db.microbar.classColor and (E.myclass == "PRIEST" and E.PriestColors or (CUSTOM_CLASS_COLORS and CUSTOM_CLASS_COLORS[E.myclass] or RAID_CLASS_COLORS[E.myclass])) or AB.db.microbar.colorS
-
-	for button in pairs(MICRO_BUTTONS) do
-		_G[button].text:SetTextColor(color.r, color.g, color.b)
-	end
+local function buttonStyle(button,name)
+ local symbol=symbols[name or button:GetName()]
+ if not symbol then return end
+ local db=settings();local glyph=button.mortoizeMicroGlyph
+ if not glyph then
+  glyph=button:CreateFontString(nil,'OVERLAY');glyph:FontTemplate();glyph:SetPoint('CENTER',button,'CENTER',0,-1)
+  button.mortoizeMicroGlyph=glyph;button.mortoizeMicroAlpha={}
+ end
+ glyph:SetText(symbol);glyph:SetShown(db.symbolic)
+ local color=db.classColor and E:ClassColor(E.myclass)or db.colorS
+ color=color or db.colorS;glyph:SetTextColor(color.r,color.g,color.b)
+ local textures={button:GetNormalTexture(),button:GetPushedTexture(),button.GetDisabledTexture and button:GetDisabledTexture(),button.Portrait}
+ for _,texture in pairs(textures)do
+  if texture then
+   local saved=button.mortoizeMicroAlpha[texture]
+   if db.symbolic then
+    if saved==nil or texture:GetAlpha()~=0 then button.mortoizeMicroAlpha[texture]=texture:GetAlpha()end
+    texture:SetAlpha(0)
+   elseif saved~=nil then
+    if texture:GetAlpha()==0 then texture:SetAlpha(saved)end
+    button.mortoizeMicroAlpha[texture]=nil
+   end
+  end
+ end
 end
-
-local function onEnter(self)
-	if AB.db.microbar.symbolic then
-		S.SetModifiedBackdrop(self)
-	end
+local function update()
+ for _,name in pairs(AB.MICRO_BUTTONS)do local button=_G[name];if button then buttonStyle(button,name)end end
+ local bar=_G.ElvUI_MicroBar;if not bar then return end
+ if not bar.mortoizeEnhancementBackdrop then
+  local frame=CreateFrame('Frame',nil,bar);frame:SetFrameLevel(math.max(0,bar:GetFrameLevel()-1));frame:SetTemplate()
+  bar.mortoizeEnhancementBackdrop=frame
+ end
+ local db=settings();local frame=bar.mortoizeEnhancementBackdrop
+ frame:SetTemplate(db.transparentBackdrop and'Transparent'or'Default');frame:SetOutside(bar,db.backdropSpacing,db.backdropSpacing);frame:SetShown(db.backdrop)
 end
-
-local function onLeave(self)
-	if AB.db.microbar.symbolic then
-		S.SetOriginalBackdrop(self)
-	end
+local function options()
+ local args={}
+ for i,key in ipairs({'symbolic','backdrop','transparentBackdrop','classColor'})do
+  args[key]={type='toggle',order=i,name=key,get=function()return settings()[key]end,set=function(_,value)settings()[key]=value;update()end}
+ end
+ args.backdropSpacing={type='range',order=5,name=L['Backdrop Spacing'],min=0,max=10,step=1,get=function()return settings().backdropSpacing end,set=function(_,value)settings().backdropSpacing=value;update()end}
+ args.color={type='color',order=6,name=COLOR,get=function()local c=settings().colorS;return c.r,c.g,c.b end,set=function(_,r,g,b)local c=settings().colorS;c.r,c.g,c.b=r,g,b;update()end}
+ E.Options.args.actionbar.args.microbar.args.microbarEnhanced={type='group',name='Microbar Enhancement',order=10,inline=true,args=args}
 end
-
-local oldHandleMicroButton = AB.HandleMicroButton
-function AB:HandleMicroButton(button)
-	oldHandleMicroButton(self, button)
-
-	button:HookScript("OnEnter", onEnter)
-	button:HookScript("OnLeave", onLeave)
-
-	local text = MICRO_BUTTONS[button:GetName()]
-	button.text = button:CreateFontString(nil, "BORDER")
-	button.text:FontTemplate()
-	button.text:SetPoint("CENTER", button, "CENTER", 0, -1)
-	button.text:SetJustifyH("CENTER")
-	button.text:SetText(text)
-end
-
-local oldUpdateMicroPositionDimensions = AB.UpdateMicroPositionDimensions
-function AB:UpdateMicroPositionDimensions()
-	oldUpdateMicroPositionDimensions(self)
-
-	if not ElvUI_MicroBar.backdrop then
-		ElvUI_MicroBar:CreateBackdrop("Transparent")
-	end
-
-	ElvUI_MicroBar.backdrop:SetTemplate(AB.db.microbar.transparentBackdrop and "Transparent" or "Default")
-	ElvUI_MicroBar.backdrop:SetOutside(ElvUI_MicroBar, AB.db.microbar.backdropSpacing, AB.db.microbar.backdropSpacing)
-
-	if AB.db.microbar.backdrop then
-		ElvUI_MicroBar.backdrop:Show()
-	else
-		ElvUI_MicroBar.backdrop:Hide()
-	end
-
-	for button in pairs(MICRO_BUTTONS) do
-		local b = _G[button]
-
-		if AB.db.microbar.symbolic then
-			b:DisableDrawLayer("ARTWORK")
-			b:DisableDrawLayer("OVERLAY")
-			b:EnableDrawLayer("BORDER")
-		else
-			b:EnableDrawLayer("ARTWORK")
-			b:EnableDrawLayer("OVERLAY")
-			b:DisableDrawLayer("BORDER")
-		end
-	end
-
-	AB:SetSymbloColor()
-end
-
-function AB:EnhancementInit()
-	EP:RegisterPlugin(addon, AB.GetOptions)
-end
-
-hooksecurefunc(AB, "SetupMicroBar", AB.EnhancementInit)
+-- Native methods keep their signatures, texture logic and frame ownership.
+hooksecurefunc(AB,'HandleMicroButton',function(_,button,name)buttonStyle(button,name)end)
+hooksecurefunc(AB,'UpdateMicroButtons',update)
+hooksecurefunc(AB,'UpdateMicroBarTextures',update)
+EP:RegisterPlugin(addon,options)

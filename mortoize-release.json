@@ -1,0 +1,37 @@
+{
+  "schema": 1,
+  "addon": "ElvUI_MicrobarEnhancement",
+  "repository": "mortoize/ElvUI_MicrobarEnhancement",
+  "version": "2026.12.16-Mortoize-RC1",
+  "asset": "ElvUI_MicrobarEnhancement-2026.12.16-Mortoize-RC1.zip",
+  "roots": [
+    "ElvUI_MicrobarEnhancement"
+  ],
+  "native_versions": {
+    "ElvUI_MicrobarEnhancement": "1.77"
+  },
+  "files": {
+    "ElvUI_MicrobarEnhancement/ElvUI_MicrobarEnhancement.lua": "ElvUI_MicrobarEnhancement/ElvUI_MicrobarEnhancement.lua",
+    "ElvUI_MicrobarEnhancement/ElvUI_MicrobarEnhancement.toc": "ElvUI_MicrobarEnhancement/ElvUI_MicrobarEnhancement.toc",
+    "ElvUI_MicrobarEnhancement/Locales/Chinese.lua": "ElvUI_MicrobarEnhancement/Locales/Chinese.lua",
+    "ElvUI_MicrobarEnhancement/Locales/English.lua": "ElvUI_MicrobarEnhancement/Locales/English.lua",
+    "ElvUI_MicrobarEnhancement/Locales/French.lua": "ElvUI_MicrobarEnhancement/Locales/French.lua",
+    "ElvUI_MicrobarEnhancement/Locales/German.lua": "ElvUI_MicrobarEnhancement/Locales/German.lua",
+    "ElvUI_MicrobarEnhancement/Locales/Korean.lua": "ElvUI_MicrobarEnhancement/Locales/Korean.lua",
+    "ElvUI_MicrobarEnhancement/Locales/Load_Locales.xml": "ElvUI_MicrobarEnhancement/Locales/Load_Locales.xml",
+    "ElvUI_MicrobarEnhancement/Locales/Portuguese.lua": "ElvUI_MicrobarEnhancement/Locales/Portuguese.lua",
+    "ElvUI_MicrobarEnhancement/Locales/Russian.lua": "ElvUI_MicrobarEnhancement/Locales/Russian.lua",
+    "ElvUI_MicrobarEnhancement/Locales/Spanish.lua": "ElvUI_MicrobarEnhancement/Locales/Spanish.lua",
+    "ElvUI_MicrobarEnhancement/Locales/Taiwanese.lua": "ElvUI_MicrobarEnhancement/Locales/Taiwanese.lua",
+    "ElvUI_MicrobarEnhancement/COMPATIBILITY.md": "COMPATIBILITY.md"
+  },
+  "expected_tests": 1,
+  "test_directory": "tests",
+  "repository_layout": "addon_roots",
+  "base_branch": "master",
+  "core_peer": {
+    "repository": "mortoize/ElvUI",
+    "directory": "_ElvUI7",
+    "commit": "52afcbcd0429596157ebaeb90d04e7b1916e48c0"
+  }
+}
